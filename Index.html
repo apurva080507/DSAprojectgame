@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toll Master - The Smart Toll Puzzle</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap');
+
+    :root {
+      --bg-sky: #bce6ff;
+      --bg-sky-top: #9ad8ff;
+      --hill-green: #38c958;
+      --hill-dark: #1d2b3a;
+      --grass-green: #72e88c;
+      --road-asphalt: #3a4654;
+      --road-border: #1d2b3a;
+      --cream-panel: #fff9ef;
+      --orange-banner: #ff6b1a;
+      --orange-dark: #d94e06;
+      --green-btn: #24c45a;
+      --green-btn-shadow: #15873b;
+      --yellow-stack: #ffe07d;
+      --purple-badge: #4b52c9;
+      --outline: #1e2738;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background: #1b2838;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Main Game Outer Frame */
+    .game-frame {
+      width: 100%;
+      max-width: 1220px;
+      min-height: 680px;
+      background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky) 65%, var(--grass-green) 65%, var(--grass-green) 100%);
+      border: 6px solid var(--outline);
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px 20px;
+      margin: 10px;
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .pill-btn {
+      background: #ffffff;
+      color: var(--outline);
+      border: 3.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 8px 20px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--outline);
+      transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn:hover {
+      background: #fff3d6;
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--outline);
+    }
+
+    .title-banner {
+      background: var(--orange-banner);
+      color: #ffffff;
+      border: 4px solid var(--outline);
+      border-radius: 999px;
+      padding: 8px 48px;
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-shadow: 2px 2px 0 var(--outline), -1px -1px 0 var(--outline), 1px -1px 0 var(--outline), -1px 1px 0 var(--outline);
+      box-shadow: 0 5px 0 var(--outline);
+      text-align: center;
+      flex: 0 1 auto;
+    }
+
+    .header-right-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .level-tag {
+      background: #4b52c9;
+      color: #fff;
+      border: 3px solid var(--outline);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 3px 0 var(--outline);
+    }
+
+    /* Main Play Area Split */
+    .main-stage {
+      display: flex;
+      flex: 1;
+      gap: 18px;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Left World Scene */
+    .world-scene {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 520px;
+      border-radius: 20px;
+    }
+
+    /* Sky Decorations */
+    .sun-container {
+      position: absolute;
+      top: 6px;
+      left: 34px;
+      width: 96px;
+      height: 96px;
+      animation: sunSpinSlow 24s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes sunSpinSlow {
+      0% { transform: rotate(0deg); }
+      50% { transform: rotate(8deg) scale(1.03); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .cloud {
+      position: absolute;
+      pointer-events: none;
+      animation: cloudDrift 28s ease-in-out infinite alternate;
+    }
+    .cloud-1 { top: 18px; left: 32%; width: 110px; }
+    .cloud-2 { top: 52px; left: 64%; width: 92px; animation-delay: -10s; }
+
+    @keyframes cloudDrift {
+      from { transform: translateX(-14px); }
+      to { transform: translateX(18px); }
+    }
+
+    /* Rolling Green Hills */
+    .hills-layer {
+      position: absolute;
+      bottom: 188px;
+      left: 0;
+      right: 0;
+      height: 150px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Waiting Area Bay */
+    .waiting-area-wrapper {
+      position: relative;
+      z-index: 12;
+      margin: 0 auto 14px auto;
+      width: 390px;
+      max-width: 92%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .waiting-label {
+      color: #167a36;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.8px;
+      margin-bottom: 4px;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .waiting-cap-pill {
+      background: #167a36;
+      color: #fff;
+      font-size: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .waiting-box {
+      width: 100%;
+      min-height: 94px;
+      background: rgba(235, 255, 241, 0.88);
+      border: 4px dashed #34c769;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 10px 14px;
+      box-shadow: inset 0 2px 8px rgba(22, 122, 54, 0.12);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .waiting-box.full-warning {
+      border-color: #ef4444;
+      background: rgba(254, 226, 226, 0.85);
+    }
+
+    .waiting-placeholder {
+      color: #499e65;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0.8;
+    }
+
+    /* Road & Toll Plaza */
+    .road-section {
+      position: relative;
+      z-index: 15;
+      margin-bottom: 34px;
+    }
+
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 12px 6px;
+    }
+
+    .queue-title {
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.8px;
+      text-shadow: 2px 2px 0 var(--outline), -1px -1px 0 var(--outline), 1px -1px 0 var(--outline), -1px 1px 0 var(--outline);
+    }
+
+    .fifo-hint {
+      background: rgba(30, 39, 56, 0.85);
+      color: #ffe07d;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .asphalt-road {
+      height: 136px;
+      background: var(--road-asphalt);
+      border-top: 5px solid var(--outline);
+      border-bottom: 5px solid var(--outline);
+      border-left: 5px solid var(--outline);
+      border-radius: 14px 0 0 14px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 0 175px 0 14px;
+      box-shadow: 0 8px 0 rgba(30, 39, 56, 0.25);
+    }
+
+    /* Dashed White Center Lane Line */
+    .road-dashes {
+      position: absolute;
+      left: 12px;
+      right: 170px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 7px;
+      background-image: linear-gradient(to right, #ffffff 55%, transparent 55%);
+      background-size: 46px 7px;
+      background-repeat: repeat-x;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    /* Queue Container (Right-to-Left flow so Front of Queue is closest to Toll Booth!) */
+    .queue-lanes {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: flex-end;
+      justify-content: flex-start;
+      gap: 12px;
+      width: 100%;
+      height: 100%;
+      padding-bottom: 16px;
+      position: relative;
+      z-index: 5;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+
+    .queue-lanes::-webkit-scrollbar {
+      height: 5px;
+    }
+    .queue-lanes::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.3);
+      border-radius: 4px;
+    }
+
+    /* Toll Booth Structure */
+    .toll-booth-container {
+      position: absolute;
+      right: 8px;
+      bottom: -8px;
+      width: 162px;
+      height: 178px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .booth-building {
+      position: absolute;
+      left: 8px;
+      bottom: 0;
+      width: 86px;
+      height: 152px;
+    }
+
+    /* Animated Boom Barrier */
+    .boom-arm-pivot {
+      position: absolute;
+      left: 88px;
+      bottom: 52px;
+      width: 16px;
+      height: 16px;
+      transform-origin: 8px 8px;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 25;
+    }
+
+    .boom-arm-pivot.open {
+      transform: rotate(-82deg);
+    }
+
+    /* Exit Sign & Toll Gate Label */
+    .road-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 28px;
+      padding-top: 8px;
+      padding-right: 12px;
+    }
+
+    .toll-gate-text {
+      color: var(--outline);
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.8px;
+    }
+
+    .exit-sign {
+      background: #22b855;
+      color: #ffffff;
+      border: 3.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 4px 18px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 1px;
+      box-shadow: 0 3px 0 var(--outline);
+    }
+
+    /* Vehicle Card & Interactive States */
+    .vehicle-unit {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s, opacity 0.3s;
+      flex-shrink: 0;
+    }
+
+    .vehicle-unit:hover:not(.locked) {
+      transform: translateY(-5px) scale(1.04);
+    }
+
+    .vehicle-unit.selected {
+      transform: translateY(-9px) scale(1.07);
+      filter: drop-shadow(0 0 10px #ffe07d) drop-shadow(0 0 4px #24c45a);
+    }
+
+    .vehicle-unit.locked {
+      opacity: 0.68;
+      cursor: not-allowed;
+    }
+
+    .vehicle-unit.front-eligible::after {
+      content: 'FRONT';
+      position: absolute;
+      bottom: -15px;
+      font-size: 10px;
+      font-weight: 800;
+      background: #ffe07d;
+      color: var(--outline);
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1.5px solid var(--outline);
+    }
+
+    .vehicle-badge {
+      background: var(--purple-badge);
+      color: #ffffff;
+      border: 2.5px solid var(--outline);
+      border-radius: 999px;
+      padding: 2px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      box-shadow: 0 2px 0 var(--outline);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .vehicle-unit.selected .vehicle-badge {
+      background: #24c45a;
+    }
+
+    .pass-dots {
+      display: inline-flex;
+      gap: 3px;
+    }
+    .pass-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffe07d;
+      border: 1px solid var(--outline);
+    }
+    .pass-dot.used {
+      background: rgba(255,255,255,0.25);
+    }
+
+    /* Driving Animations */
+    @keyframes driveExit {
+      0% { transform: translateX(0) scale(1.05); opacity: 1; }
+      45% { transform: translateX(180px) scale(1.05); opacity: 1; }
+      100% { transform: translateX(460px) scale(0.95); opacity: 0; }
+    }
+
+    @keyframes driveToWaiting {
+      0% { transform: translate(0, 0) scale(1.05); opacity: 1; }
+      45% { transform: translate(140px, -10px) scale(1.02); opacity: 1; }
+      100% { transform: translate(20px, -135px) scale(0.95); opacity: 0; }
+    }
+
+    @keyframes wheelSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .anim-exit {
+      animation: driveExit 0.85s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards !important;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .anim-waiting {
+      animation: driveToWaiting 0.85s cubic-bezier(0.34, 1.3, 0.64, 1) forwards !important;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .anim-exit .wheel-rim,
+    .anim-waiting .wheel-rim {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: wheelSpin 0.25s linear infinite;
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .shake {
+      animation: shakeError 0.38s ease-in-out;
+    }
+
+    /* Right-Hand Control Panel */
+    .control-panel {
+      width: 315px;
+      flex-shrink: 0;
+      background: var(--cream-panel);
+      border: 4.5px solid var(--outline);
+      border-radius: 26px;
+      padding: 44px 18px 18px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 7px 0 var(--outline);
+      margin-top: 14px;
+    }
+
+    .round-badge {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--orange-banner);
+      color: #ffffff;
+      border: 4px solid var(--outline);
+      border-radius: 999px;
+      padding: 6px 32px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      box-shadow: 0 4px 0 var(--outline);
+      text-shadow: 1.5px 1.5px 0 var(--outline);
+    }
+
+    .gate-section {
+      width: 100%;
+      text-align: center;
+    }
+
+    .gate-capacity-label {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--outline);
+      margin-bottom: 10px;
+    }
+
+    .gate-slots-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .gate-slot {
+      flex: 1;
+      height: 82px;
+      background: #ffffff;
+      border: 3.5px solid #28c760;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .gate-slot.empty {
+      border: 3px dashed #b9c4d0;
+      background: #f8fafc;
+    }
+
+    .gate-slot.full-bus {
+      flex: 2;
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+
+    .gate-slot-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: #4b52c9;
+      margin-top: 2px;
+    }
+
+    .gate-helper-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #9c4215;
+      min-height: 22px;
+      margin-top: 4px;
+    }
+
+    /* Undo Stack Section */
+    .undo-section {
+      width: 100%;
+      text-align: center;
+      margin: 8px 0;
+    }
+
+    .undo-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .undo-title {
+      color: #21409a;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.6px;
+    }
+
+    .undo-action-btn {
+      background: #ffcf56;
+      color: var(--outline);
+      border: 2.5px solid var(--outline);
+      border-radius: 10px;
+      padding: 3px 12px;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--outline);
+      transition: transform 0.1s;
+    }
+
+    .undo-action-btn:hover:not(:disabled) {
+      background: #ffe07d;
+    }
+
+    .undo-action-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .undo-action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .undo-stack-tray {
+      min-height: 46px;
+      background: #f2eadc;
+      border: 2.5px solid #d5c7b2;
+      border-radius: 14px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .stack-chip {
+      background: var(--yellow-stack);
+      color: var(--outline);
+      border: 2.5px solid var(--outline);
+      border-radius: 10px;
+      padding: 4px 12px;
+      font-weight: 800;
+      font-size: 15px;
+      box-shadow: 0 2px 0 var(--outline);
+      flex-shrink: 0;
+      position: relative;
+      animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .stack-chip.top-item {
+      background: #ffbe3b;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.6); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .stack-empty-msg {
+      color: #8c7e6a;
+      font-size: 13px;
+      font-weight: 600;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* Big Green GO! Button */
+    .go-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #32d96b 0%, var(--green-btn) 100%);
+      color: #ffffff;
+      border: 4px solid var(--outline);
+      border-radius: 20px;
+      padding: 13px 0;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--outline);
+      text-shadow: 2px 2px 0 var(--outline), -1px -1px 0 var(--outline), 1px -1px 0 var(--outline), -1px 1px 0 var(--outline);
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+      margin: 6px 0 10px;
+    }
+
+    .go-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .go-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--outline);
+    }
+
+    .go-btn:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+      filter: grayscale(0.3);
+    }
+
+    /* Best Score Footer */
+    .best-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--outline);
+    }
+
+    /* Toast Feedback Banner */
+    .feedback-toast {
+      position: absolute;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #1e2738;
+      color: #ffffff;
+      border: 3px solid #ffe07d;
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-size: 15px;
+      font-weight: 700;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+
+    .feedback-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .feedback-toast.error {
+      background: #dc2626;
+      border-color: #ffffff;
+    }
+
+    /* Modal Overlays (Home Screen & Victory Screen) */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 32, 48, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--cream-panel);
+      border: 5px solid var(--outline);
+      border-radius: 28px;
+      max-width: 720px;
+      width: 100%;
+      padding: 26px 28px;
+      box-shadow: 0 12px 0 var(--outline);
+      text-align: center;
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      background: var(--orange-banner);
+      color: #fff;
+      border: 4px solid var(--outline);
+      border-radius: 999px;
+      display: inline-block;
+      padding: 8px 34px;
+      font-size: 26px;
+      font-weight: 800;
+      text-shadow: 2px 2px 0 var(--outline);
+      box-shadow: 0 4px 0 var(--outline);
+      margin-bottom: 12px;
+    }
+
+    .story-box {
+      background: #e6f6ff;
+      border: 3px solid var(--outline);
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 14.5px;
+      color: var(--outline);
+      line-height: 1.45;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .level-card {
+      background: #ffffff;
+      border: 3.5px solid var(--outline);
+      border-radius: 18px;
+      padding: 14px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--outline);
+      transition: transform 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .level-card:hover {
+      transform: translateY(-4px);
+      background: #fff8e6;
+    }
+
+    .level-card-badge {
+      display: inline-block;
+      background: #4b52c9;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      width: fit-content;
+    }
+
+    .level-card.lvl-3 .level-card-badge {
+      background: #e11d48;
+    }
+
+    .level-card h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: var(--outline);
+    }
+
+    .level-card p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.35;
+    }
+
+    .level-meta {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #167a36;
+      background: #dcfce7;
+      padding: 4px 8px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    /* Custom Builder Section */
+    .custom-builder {
+      background: #f3ead8;
+      border: 3px solid var(--outline);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .custom-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--outline);
+    }
+
+    .custom-controls label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .custom-controls select, .custom-controls input[type="checkbox"] {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      padding: 4px 8px;
+      border: 2.5px solid var(--outline);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    /* Victory Stats */
+    .stars-display {
+      font-size: 46px;
+      margin: 6px 0;
+      letter-spacing: 6px;
+      filter: drop-shadow(0 3px 0 var(--outline));
+    }
+
+    .victory-stats {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin: 14px 0;
+    }
+
+    .stat-pill {
+      background: #ffffff;
+      border: 3px solid var(--outline);
+      border-radius: 16px;
+      padding: 10px 20px;
+      min-width: 130px;
+    }
+
+    .stat-pill .val {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--orange-banner);
+    }
+
+    .stat-pill .lbl {
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .dsa-summary {
+      background: #eef2ff;
+      border: 2.5px solid #4b52c9;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      color: #1e2738;
+      text-align: left;
+      margin-bottom: 18px;
+      line-height: 1.4;
+    }
+
+    .victory-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 960px) {
+      .main-stage {
+        flex-direction: column;
+      }
+      .control-panel {
+        width: 100%;
+        margin-top: 22px;
+      }
+      .world-scene {
+        min-height: 390px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-frame" id="gameFrame">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <button class="pill-btn" id="homeBtn" title="Return to Level Select">
+        <span>🏠</span> HOME SCREEN
+      </button>
+
+      <div class="title-banner">TOLL MASTER</div>
+
+      <div class="header-right-controls">
+        <span class="level-tag" id="headerLevelTag">LEVEL 2</span>
+        <button class="pill-btn" id="soundToggleBtn" title="Toggle Sound Effects">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div class="feedback-toast" id="feedbackToast">Select vehicles up to 2 units!</div>
+
+    <!-- Main Split Stage -->
+    <main class="main-stage">
+      <!-- Left Animated Scene -->
+      <section class="world-scene">
+        <!-- Smiling Sun SVG -->
+        <div class="sun-container">
+          <svg viewBox="0 0 100 100" width="100%" height="100%">
+            <g stroke="#f59e0b" stroke-width="5" stroke-linecap="round">
+              <line x1="50" y1="6" x2="50" y2="18" />
+              <line x1="50" y1="82" x2="50" y2="94" />
+              <line x1="6" y1="50" x2="18" y2="50" />
+              <line x1="82" y1="50" x2="94" y2="50" />
+              <line x1="19" y1="19" x2="28" y2="28" />
+              <line x1="72" y1="72" x2="81" y2="81" />
+              <line x1="81" y1="19" x2="72" y2="28" />
+              <line x1="28" y1="72" x2="19" y2="81" />
+            </g>
+            <circle cx="50" cy="50" r="24" fill="#ffd43b" stroke="#f59e0b" stroke-width="3.5" />
+            <circle cx="42" cy="46" r="2.6" fill="#1e2738" />
+            <circle cx="58" cy="46" r="2.6" fill="#1e2738" />
+            <path d="M 43 55 Q 50 62 57 55" fill="none" stroke="#1e2738" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
+        </div>
+
+        <!-- Fluffy Clouds -->
+        <div class="cloud cloud-1">
+          <svg viewBox="0 0 120 60" width="100%">
+            <path d="M25,50 L95,50 C108,50 115,40 112,30 C110,20 98,16 90,20 C85,8 65,5 55,15 C45,8 28,12 25,24 C14,25 8,34 11,42 C13,48 19,50 25,50 Z" fill="#ffffff" />
+          </svg>
+        </div>
+        <div class="cloud cloud-2">
+          <svg viewBox="0 0 120 60" width="100%">
+            <path d="M25,50 L95,50 C108,50 115,40 112,30 C110,20 98,16 90,20 C85,8 65,5 55,15 C45,8 28,12 25,24 C14,25 8,34 11,42 C13,48 19,50 25,50 Z" fill="#ffffff" />
+          </svg>
+        </div>
+
+        <!-- Rolling Green Hills SVG -->
+        <div class="hills-layer">
+          <svg viewBox="0 0 800 180" preserveAspectRatio="none" width="100%" height="100%">
+            <path d="M 20 180 C 30 60, 190 60, 210 180 Z" fill="#38c958" stroke="#1e2738" stroke-width="4" />
+            <path d="M 230 180 C 260 15, 530 15, 560 180 Z" fill="#32b850" stroke="#1e2738" stroke-width="4" />
+            <path d="M 550 180 C 570 55, 760 55, 785 180 Z" fill="#38c958" stroke="#1e2738" stroke-width="4" />
+          </svg>
+        </div>
+
+        <!-- Waiting Area for Long Buses (Pass 1 -> Pass 2) -->
+        <div class="waiting-area-wrapper">
+          <div class="waiting-label">
+            <span>WAITING AREA</span>
+            <span class="waiting-cap-pill" id="waitingCapBadge">Unlimited</span>
+          </div>
+          <div class="waiting-box" id="waitingAreaBox">
+            <span class="waiting-placeholder">Long buses park here after Pass 1</span>
+          </div>
+        </div>
+
+        <!-- Asphalt Road & Queue -->
+        <div class="road-section">
+          <div class="queue-header">
+            <span class="queue-title">QUEUE (FIFO)</span>
+            <span class="fifo-hint" id="modeRuleHint">Free Selection: Click any vehicles</span>
+          </div>
+
+          <div class="asphalt-road" id="asphaltRoad">
+            <div class="road-dashes"></div>
+
+            <!-- Vehicles in Queue -->
+            <div class="queue-lanes" id="queueContainer"></div>
+
+            <!-- Toll Booth & Animated Barrier -->
+            <div class="toll-booth-container">
+              <!-- Boom Barrier Pivot -->
+              <div class="boom-arm-pivot" id="boomBarrier">
+                <svg viewBox="0 0 110 20" width="96" height="18" style="overflow:visible;">
+                  <!-- Red & White Striped Arm -->
+                  <rect x="6" y="4" width="92" height="10" rx="5" fill="#ffffff" stroke="#1e2738" stroke-width="2.5" />
+                  <rect x="18" y="5" width="12" height="8" fill="#ef4444" />
+                  <rect x="42" y="5" width="12" height="8" fill="#ef4444" />
+                  <rect x="66" y="5" width="12" height="8" fill="#ef4444" />
+                  <rect x="86" y="5" width="9" height="8" rx="3" fill="#ef4444" />
+                  <!-- Pivot Housing -->
+                  <rect x="0" y="-6" width="14" height="28" rx="6" fill="#94a3b8" stroke="#1e2738" stroke-width="2.5" />
+                </svg>
+              </div>
+
+              <!-- Toll Booth House SVG -->
+              <div class="booth-building">
+                <svg viewBox="0 0 100 175" width="100%" height="100%">
+                  <!-- Roof -->
+                  <polygon points="50,6 94,46 6,46" fill="#ef4444" stroke="#1e2738" stroke-width="3.5" stroke-linejoin="round" />
+                  <!-- Main White Body -->
+                  <rect x="12" y="46" width="76" height="122" rx="10" fill="#ffffff" stroke="#1e2738" stroke-width="3.5" />
+                  <!-- Window -->
+                  <rect x="22" y="62" width="56" height="58" rx="6" fill="#cbeafe" stroke="#1e2738" stroke-width="3" />
+                  <!-- Toll Attendant -->
+                  <circle cx="50" cy="86" r="11" fill="#fcd5b5" stroke="#1e2738" stroke-width="2.5" />
+                  <!-- Hair -->
+                  <path d="M 39 84 C 39 73, 61 73, 61 84 C 58 79, 42 79, 39 84 Z" fill="#1e2738" />
+                  <!-- Eyes & Smile -->
+                  <circle cx="46" cy="86" r="1.5" fill="#1e2738" />
+                  <circle cx="54" cy="86" r="1.5" fill="#1e2738" />
+                  <path d="M 47 91 Q 50 94 53 91" fill="none" stroke="#1e2738" stroke-width="1.8" stroke-linecap="round" />
+                  <!-- Attendant Shirt -->
+                  <path d="M 38 119 L 41 99 L 59 99 L 62 119 Z" fill="#ef4444" stroke="#1e2738" stroke-width="2.5" />
+                  <!-- Counter Ledge -->
+                  <rect x="18" y="116" width="64" height="6" rx="3" fill="#94a3b8" stroke="#1e2738" stroke-width="2" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="road-footer">
+            <span class="toll-gate-text">TOLL GATE</span>
+            <div class="exit-sign">EXIT &gt;&gt;</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Control Panel -->
+      <aside class="control-panel" id="controlPanel">
+        <div class="round-badge" id="roundBadge">ROUND 1</div>
+
+        <!-- Gate Capacity Visualizer -->
+        <div class="gate-section">
+          <div class="gate-capacity-label">Gate = 2 units</div>
+          <div class="gate-slots-row" id="gateSlotsRow">
+            <div class="gate-slot empty">
+              <span style="color:#94a3b8; font-size:13px; font-weight:700;">1 Unit</span>
+            </div>
+            <div class="gate-slot empty">
+              <span style="color:#94a3b8; font-size:13px; font-weight:700;">1 Unit</span>
+            </div>
+          </div>
+          <div class="gate-helper-text" id="gateHelperText">Select vehicle(s) to pass</div>
+        </div>
+
+        <!-- Undo Stack Visualizer -->
+        <div class="undo-section">
+          <div class="undo-header-row">
+            <span class="undo-title">UNDO STACK</span>
+            <button class="undo-action-btn" id="undoBtn" disabled>↩ UNDO (POP)</button>
+          </div>
+          <div class="undo-stack-tray" id="undoStackTray">
+            <span class="stack-empty-msg">Empty Stack (No moves yet)</span>
+          </div>
+        </div>
+
+        <!-- GO! Trigger -->
+        <button class="go-btn" id="goBtn" disabled>GO!</button>
+
+        <!-- Optimal Rounds Target -->
+        <div class="best-score-row">
+          <svg width="24" height="24" viewBox="0 0 24 24">
+            <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.7 5.8,21 7,14.1 2,9.3 8.9,8.3" fill="#ffd43b" stroke="#1e2738" stroke-width="2" stroke-linejoin="round" />
+          </svg>
+          <span id="bestRoundsText">Best: 6 rounds</span>
+        </div>
+      </aside>
+    </main>
+
+    <!-- HOME SCREEN / LEVEL SELECT MODAL -->
+    <div class="modal-overlay active" id="homeModal">
+      <div class="modal-card">
+        <div class="modal-title">TOLL MASTER</div>
+        <div class="story-box">
+          <strong>🚦 The Smart Toll Puzzle (Queue + Stack + Greedy):</strong><br/>
+          You are the toll plaza controller! Each round, the toll gate has a capacity of <strong>2 units</strong>:
+          <ul style="margin: 6px 0 0 18px; padding: 0;">
+            <li><strong>Small Car (1 unit):</strong> Needs <strong>1 pass</strong> and immediately exits. Up to 2 small cars can pass together!</li>
+            <li><strong>Long Bus (2 units):</strong> Needs <strong>2 passes</strong>. Pass 1 moves it to the <em>Waiting Area</em>; Pass 2 clears it through the exit.</li>
+          </ul>
+        </div>
+
+        <div class="levels-grid">
+          <div class="level-card" onclick="startLevel(1)">
+            <div>
+              <span class="level-card-badge">LEVEL 1 • BASIC</span>
+              <h3>Warm-Up Plaza</h3>
+              <p>Free selection of any waiting vehicle. Pair small cars (2 units) and clear the long bus in 2 passes.</p>
+            </div>
+            <div class="level-meta">3 Small, 1 Long • Best: 4 rounds</div>
+          </div>
+
+          <div class="level-card" onclick="startLevel(2)">
+            <div>
+              <span class="level-card-badge">LEVEL 2 • STRATEGY</span>
+              <h3>Greedy Pairing</h3>
+              <p>Classic PDF challenge (S#1, L#2, S#3, L#4, S#5, S#6). Pair non-adjacent small cars greedily to hit minimum rounds!</p>
+            </div>
+            <div class="level-meta">4 Small, 2 Long • Best: 6 rounds</div>
+          </div>
+
+          <div class="level-card lvl-3" onclick="startLevel(3)">
+            <div>
+              <span class="level-card-badge">LEVEL 3 • STRICT FIFO</span>
+              <h3>FIFO + Waiting Limit</h3>
+              <p>Only front queue vehicles (or Waiting Area buses) can pass! Two small cars pair <em>only</em> if adjacent. Max 1 bus in Waiting Area.</p>
+            </div>
+            <div class="level-meta">4 Small, 2 Long • Best: 7 rounds</div>
+          </div>
+        </div>
+
+        <!-- Custom Puzzle Generator -->
+        <div class="custom-builder">
+          <div class="custom-controls">
+            <span>🛠️ <strong>Custom:</strong></span>
+            <label>Small Cars:
+              <select id="customSmallCount">
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+            </label>
+            <label>Long Buses:
+              <select id="customLongCount">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+            <label>
+              <input type="checkbox" id="customFifoCheck" /> Strict FIFO
+            </label>
+          </div>
+          <button class="pill-btn" style="background:#24c45a; color:#fff;" onclick="startCustomLevel()">
+            PLAY CUSTOM ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY MODAL -->
+    <div class="modal-overlay" id="victoryModal">
+      <div class="modal-card" style="max-width: 540px;">
+        <div class="modal-title">PLAZA CLEARED!</div>
+        <div class="stars-display" id="victoryStars">⭐⭐⭐</div>
+        <p id="victorySubtitle" style="font-size:17px; font-weight:700; color:#1e2738; margin:4px 0;">
+          Optimal Greedy Solution Achieved!
+        </p>
+
+        <div class="victory-stats">
+          <div class="stat-pill">
+            <div class="val" id="statRoundsUsed">6</div>
+            <div class="lbl">Rounds Used</div>
+          </div>
+          <div class="stat-pill">
+            <div class="val" id="statBestRounds" style="color:#24c45a;">6</div>
+            <div class="lbl">Best Possible</div>
+          </div>
+        </div>
+
+        <div class="dsa-summary" id="dsaSummaryText">
+          <strong>DSA Formula Check:</strong> With <em>S</em> small and <em>L</em> long vehicles, free greedy pairing achieves <code>ceil(S/2) + 2L</code> rounds by maximizing 2-unit gate utilization.
+        </div>
+
+        <div class="victory-actions">
+          <button class="pill-btn" onclick="replayCurrentLevel()">🔄 Replay</button>
+          <button class="pill-btn" id="nextLevelBtn" style="background:#24c45a; color:#fff;" onclick="goToNextLevel()">
+            Next Level ➔
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       WEB AUDIO SYNTHESIZER (Zero external assets required)
+       ========================================================================== */
+    class SoundFX {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, gainVal = 0.15, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      select(isSelected) {
+        if (isSelected) {
+          this.playTone(520, 'sine', 0.11, 0.14);
+          this.playTone(720, 'sine', 0.12, 0.12, 0.05);
+        } else {
+          this.playTone(440, 'sine', 0.1, 0.12);
+        }
+      }
+
+      invalid() {
+        this.playTone(160, 'sawtooth', 0.18, 0.16);
+        this.playTone(130, 'sawtooth', 0.22, 0.16, 0.12);
+      }
+
+      gatePass(isExit) {
+        // Gate lift chime + engine rev
+        this.playTone(380, 'triangle', 0.15, 0.14);
+        this.playTone(560, 'triangle', 0.2, 0.14, 0.08);
+        if (isExit) {
+          this.playTone(760, 'sine', 0.25, 0.12, 0.18);
+        } else {
+          this.playTone(460, 'sine', 0.22, 0.12, 0.18);
+        }
+      }
+
+      undo() {
+        this.playTone(540, 'triangle', 0.1, 0.14);
+        this.playTone(360, 'triangle', 0.15, 0.14, 0.07);
+      }
+
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, idx) => {
+          this.playTone(n, 'triangle', 0.28, 0.16, idx * 0.11);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    /* ==========================================================================
+       SVG VEHICLE GENERATORS (Cute Cartoon Cars & School Buses)
+       ========================================================================== */
+    const CAR_PALETTES = {
+      blue:   { body: '#2563eb', roof: '#3b82f6', bumper: '#1d4ed8' },
+      green:  { body: '#16a34a', roof: '#22c55e', bumper: '#15803d' },
+      pink:   { body: '#db2777', roof: '#ec4899', bumper: '#be185d' },
+      orange: { body: '#ea580c', roof: '#f97316', bumper: '#c2410c' },
+      purple: { body: '#7c3aed', roof: '#8b5cf6', bumper: '#6d28d9' },
+      teal:   { body: '#0d9488', roof: '#14b8a6', bumper: '#0f766e' }
+    };
+
+    function getSmallCarSVG(colorKey = 'blue', scale = 1) {
+      const p = CAR_PALETTES[colorKey] || CAR_PALETTES.blue;
+      const w = Math.round(78 * scale);
+      const h = Math.round(48 * scale);
+      return `
+        <svg viewBox="0 0 96 60" width="${w}" height="${h}" style="overflow:visible;">
+          <!-- Cabin Dome -->
+          <path d="M 18 28 C 20 10, 56 10, 64 28 Z" fill="${p.roof}" stroke="#1e2738" stroke-width="3.5" stroke-linejoin="round"/>
+          <!-- Windshield with Cute Eyes -->
+          <path d="M 38 14 C 50 14, 56 20, 59 27 L 38 27 Z" fill="#dbeafe" stroke="#1e2738" stroke-width="2.5"/>
+          <circle cx="44" cy="21" r="4.2" fill="#ffffff" stroke="#1e2738" stroke-width="1.8"/>
+          <circle cx="45.2" cy="21" r="2" fill="#1e2738"/>
+          <circle cx="53" cy="21" r="4.2" fill="#ffffff" stroke="#1e2738" stroke-width="1.8"/>
+          <circle cx="54.2" cy="21" r="2" fill="#1e2738"/>
+          <!-- Side Window -->
+          <path d="M 22 27 C 23 19, 29 15, 34 14 L 34 27 Z" fill="#bfdbfe" stroke="#1e2738" stroke-width="2.2"/>
+          <!-- Main Chassis -->
+          <path d="M 8 34 C 8 28, 14 26, 22 26 L 68 26 C 82 26, 88 31, 88 38 C 88 43, 84 46, 78 46 L 14 46 C 9 46, 8 42, 8 34 Z" fill="${p.body}" stroke="#1e2738" stroke-width="3.5"/>
+          <!-- Headlight & Smile -->
+          <circle cx="84" cy="36" r="3" fill="#fef08a" stroke="#1e2738" stroke-width="1.8"/>
+          <path d="M 73 40 Q 78 43 82 40" fill="none" stroke="#1e2738" stroke-width="2" stroke-linecap="round"/>
+          <!-- Wheels -->
+          <g class="wheel-rim">
+            <circle cx="26" cy="46" r="9.5" fill="#334155" stroke="#1e2738" stroke-width="3"/>
+            <circle cx="26" cy="46" r="4" fill="#cbd5e1"/>
+          </g>
+          <g class="wheel-rim">
+            <circle cx="68" cy="46" r="9.5" fill="#334155" stroke="#1e2738" stroke-width="3"/>
+            <circle cx="68" cy="46" r="4" fill="#cbd5e1"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    function getLongBusSVG(scale = 1) {
+      const w = Math.round(126 * scale);
+      const h = Math.round(52 * scale);
+      return `
+        <svg viewBox="0 0 156 64" width="${w}" height="${h}" style="overflow:visible;">
+          <!-- Bus Body -->
+          <path d="M 10 14 C 10 9, 15 8, 22 8 L 122 8 C 134 8, 140 15, 142 26 L 146 34 C 148 39, 146 48, 138 48 L 16 48 C 11 48, 10 44, 10 38 Z" fill="#facc15" stroke="#1e2738" stroke-width="3.5" stroke-linejoin="round"/>
+          <!-- Stripe -->
+          <line x1="12" y1="35" x2="144" y2="35" stroke="#ea580c" stroke-width="3"/>
+          <!-- Passenger Windows -->
+          <rect x="20" y="15" width="16" height="14" rx="3" fill="#dbeafe" stroke="#1e2738" stroke-width="2.2"/>
+          <rect x="41" y="15" width="16" height="14" rx="3" fill="#dbeafe" stroke="#1e2738" stroke-width="2.2"/>
+          <rect x="62" y="15" width="16" height="14" rx="3" fill="#dbeafe" stroke="#1e2738" stroke-width="2.2"/>
+          <rect x="83" y="15" width="16" height="14" rx="3" fill="#dbeafe" stroke="#1e2738" stroke-width="2.2"/>
+          <rect x="104" y="15" width="16" height="14" rx="3" fill="#dbeafe" stroke="#1e2738" stroke-width="2.2"/>
+          <!-- Front Windshield with Cute Eyes -->
+          <path d="M 125 14 L 135 14 C 138 18, 140 24, 140 29 L 125 29 Z" fill="#dbeafe" stroke="#1e2738" stroke-width="2.2"/>
+          <circle cx="130" cy="22" r="4" fill="#ffffff" stroke="#1e2738" stroke-width="1.6"/>
+          <circle cx="131.2" cy="22" r="1.9" fill="#1e2738"/>
+          <circle cx="138" cy="22" r="4" fill="#ffffff" stroke="#1e2738" stroke-width="1.6"/>
+          <circle cx="139.2" cy="22" r="1.9" fill="#1e2738"/>
+          <!-- Smile -->
+          <path d="M 132 41 Q 137 44 142 40" fill="none" stroke="#1e2738" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Wheels -->
+          <g class="wheel-rim">
+            <circle cx="36" cy="49" r="10" fill="#334155" stroke="#1e2738" stroke-width="3"/>
+            <circle cx="36" cy="49" r="4.2" fill="#cbd5e1"/>
+          </g>
+          <g class="wheel-rim">
+            <circle cx="114" cy="49" r="10" fill="#334155" stroke="#1e2738" stroke-width="3"/>
+            <circle cx="114" cy="49" r="4.2" fill="#cbd5e1"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    /* ==========================================================================
+       OPTIMAL SOLVER (Exact Formula for Free Mode & Exact BFS for Strict FIFO)
+       ========================================================================== */
+    function computeBestRounds(initialQueue, strictFifo, waitingLimit) {
+      const smallCount = initialQueue.filter(v => v.type === 'small').length;
+      const longCount = initialQueue.filter(v => v.type === 'long').length;
+
+      // Verified formula from PDF Page 8: ceil(S/2) + 2L for free selection
+      if (!strictFifo) {
+        return Math.ceil(smallCount / 2) + 2 * longCount;
+      }
+
+      // Exact BFS over state space for Strict FIFO + Waiting Limit
+      // State encoding: queue types string (e.g. "SLSLSS") + "|" + waiting count (number of buses in waiting area)
+      const startQ = initialQueue.map(v => v.type === 'small' ? 'S' : 'L').join('');
+      const startState = `${startQ}|0`;
+      const visited = new Set([startState]);
+      const bfsQueue = [{ q: startQ, w: 0, rounds: 0 }];
+
+      while (bfsQueue.length > 0) {
+        const { q, w, rounds } = bfsQueue.shift();
+        if (q.length === 0 && w === 0) {
+          return rounds;
+        }
+
+        const nextStates = [];
+
+        // Option A: Pass 1 bus from Waiting Area (2 units -> exits)
+        if (w > 0) {
+          nextStates.push({ q, w: w - 1 });
+        }
+
+        // Option B: From front of main queue
+        if (q.length > 0) {
+          if (q[0] === 'S') {
+            // Pass 1 front small car
+            nextStates.push({ q: q.slice(1), w });
+            // Pass 2 adjacent front small cars
+            if (q.length >= 2 && q[1] === 'S') {
+              nextStates.push({ q: q.slice(2), w });
+            }
+          } else if (q[0] === 'L') {
+            // Pass 1 long bus (Pass 1 -> moves to Waiting Area if capacity allows)
+            if (w < waitingLimit) {
+              nextStates.push({ q: q.slice(1), w: w + 1 });
+            }
+          }
+        }
+
+        for (const ns of nextStates) {
+          const key = `${ns.q}|${ns.w}`;
+          if (!visited.has(key)) {
+            visited.add(key);
+            bfsQueue.push({ q: ns.q, w: ns.w, rounds: rounds + 1 });
+          }
+        }
+      }
+
+      // Fallback upper bound
+      return smallCount + 2 * longCount;
+    }
+
+    /* ==========================================================================
+       LEVEL DEFINITIONS & GAME STATE
+       ========================================================================== */
+    const LEVELS = {
+      1: {
+        id: 1,
+        name: 'LEVEL 1 (BASIC)',
+        strictFifo: false,
+        waitingLimit: Infinity,
+        vehicles: [
+          { id: 1, label: 'S#1', type: 'small', units: 1, passesLeft: 1, color: 'blue' },
+          { id: 2, label: 'L#2', type: 'long',  units: 2, passesLeft: 2, color: 'yellow' },
+          { id: 3, label: 'S#3', type: 'small', units: 1, passesLeft: 1, color: 'green' },
+          { id: 4, label: 'S#4', type: 'small', units: 1, passesLeft: 1, color: 'pink' }
+        ]
+      },
+      2: {
+        id: 2,
+        name: 'LEVEL 2 (STRATEGY)',
+        strictFifo: false,
+        waitingLimit: Infinity,
+        // Exact sequence from PDF Page 8: S#1, L#2, S#3, L#4, S#5, S#6 (S=4, L=2 -> Best: 6)
+        vehicles: [
+          { id: 1, label: 'S#1', type: 'small', units: 1, passesLeft: 1, color: 'blue' },
+          { id: 2, label: 'L#2', type: 'long',  units: 2, passesLeft: 2, color: 'yellow' },
+          { id: 3, label: 'S#3', type: 'small', units: 1, passesLeft: 1, color: 'green' },
+          { id: 4, label: 'L#4', type: 'long',  units: 2, passesLeft: 2, color: 'yellow' },
+          { id: 5, label: 'S#5', type: 'small', units: 1, passesLeft: 1, color: 'pink' },
+          { id: 6, label: 'S#6', type: 'small', units: 1, passesLeft: 1, color: 'orange' }
+        ]
+      },
+      3: {
+        id: 3,
+        name: 'LEVEL 3 (FIFO)',
+        strictFifo: true,
+        waitingLimit: 1, // Strict waiting bay limit of 1 bus
+        // Exact sequence from PDF Page 8: S#1, L#2, S#3, L#4, S#5, S#6 (Strict FIFO -> Best: 7)
+        vehicles: [
+          { id: 1, label: 'S#1', type: 'small', units: 1, passesLeft: 1, color: 'blue' },
+          { id: 2, label: 'L#2', type: 'long',  units: 2, passesLeft: 2, color: 'yellow' },
+          { id: 3, label: 'S#3', type: 'small', units: 1, passesLeft: 1, color: 'green' },
+          { id: 4, label: 'L#4', type: 'long',  units: 2, passesLeft: 2, color: 'yellow' },
+          { id: 5, label: 'S#5', type: 'small', units: 1, passesLeft: 1, color: 'pink' },
+          { id: 6, label: 'S#6', type: 'small', units: 1, passesLeft: 1, color: 'orange' }
+        ]
+      }
+    };
+
+    let state = {
+      currentLevelId: 2,
+      levelTitle: 'LEVEL 2 (STRATEGY)',
+      strictFifo: false,
+      waitingLimit: Infinity,
+      queue: [],          // Array of vehicle objects (index 0 is FRONT of queue)
+      waitingArea: [],    // Array of long vehicle objects with 1 pass remaining
+      selectedIds: [],    // IDs of currently selected vehicles
+      round: 1,
+      bestRounds: 6,
+      undoStack: [],      // LIFO Stack storing deep snapshots { roundLabel, round, queue, waitingArea }
+      isAnimating: false
+    };
+
+    /* ==========================================================================
+       DOM REFERENCES
+       ========================================================================== */
+    const queueContainer = document.getElementById('queueContainer');
+    const waitingAreaBox = document.getElementById('waitingAreaBox');
+    const waitingCapBadge = document.getElementById('waitingCapBadge');
+    const gateSlotsRow = document.getElementById('gateSlotsRow');
+    const gateHelperText = document.getElementById('gateHelperText');
+    const roundBadge = document.getElementById('roundBadge');
+    const undoStackTray = document.getElementById('undoStackTray');
+    const undoBtn = document.getElementById('undoBtn');
+    const goBtn = document.getElementById('goBtn');
+    const bestRoundsText = document.getElementById('bestRoundsText');
+    const headerLevelTag = document.getElementById('headerLevelTag');
+    const modeRuleHint = document.getElementById('modeRuleHint');
+    const boomBarrier = document.getElementById('boomBarrier');
+    const feedbackToast = document.getElementById('feedbackToast');
+    const homeModal = document.getElementById('homeModal');
+    const victoryModal = document.getElementById('victoryModal');
+
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      feedbackToast.textContent = msg;
+      feedbackToast.classList.toggle('error', isError);
+      feedbackToast.classList.add('show');
+      if (isError) {
+        const panel = document.getElementById('controlPanel');
+        panel.classList.remove('shake');
+        void panel.offsetWidth;
+        panel.classList.add('shake');
+        sfx.invalid();
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        feedbackToast.classList.remove('show');
+      }, 2400);
+    }
+
+    /* ==========================================================================
+       INITIALIZE & START LEVELS
+       ========================================================================== */
+    function loadLevelConfig(config) {
+      state.currentLevelId = config.id;
+      state.levelTitle = config.name;
+      state.strictFifo = config.strictFifo;
+      state.waitingLimit = config.waitingLimit;
+      state.queue = JSON.parse(JSON.stringify(config.vehicles));
+      state.waitingArea = [];
+      state.selectedIds = [];
+      state.round = 1;
+      state.undoStack = [];
+      state.isAnimating = false;
+      state.bestRounds = computeBestRounds(state.queue, state.strictFifo, state.waitingLimit);
+
+      homeModal.classList.remove('active');
+      victoryModal.classList.remove('active');
+      boomBarrier.classList.remove('open');
+
+      renderAll();
+    }
+
+    function startLevel(lvlId) {
+      sfx.init();
+      sfx.select(true);
+      loadLevelConfig(LEVELS[lvlId]);
+    }
+
+    function startCustomLevel() {
+      sfx.init();
+      sfx.select(true);
+      const sCount = parseInt(document.getElementById('customSmallCount').value, 10);
+      const lCount = parseInt(document.getElementById('customLongCount').value, 10);
+      const isFifo = document.getElementById('customFifoCheck').checked;
+
+      const colors = ['blue', 'green', 'pink', 'orange', 'purple', 'teal'];
+      const raw = [];
+      for (let i = 0; i < sCount; i++) {
+        raw.push({ type: 'small', units: 1, passesLeft: 1, color: colors[i % colors.length] });
+      }
+      for (let j = 0; j < lCount; j++) {
+        raw.push({ type: 'long', units: 2, passesLeft: 2, color: 'yellow' });
+      }
+      // Interleave/shuffle so small & long vehicles create an interesting puzzle
+      for (let i = raw.length - 1; i > 0; i--) {
+        const k = Math.floor(Math.random() * (i + 1));
+        [raw[i], raw[k]] = [raw[k], raw[i]];
+      }
+      const vehicles = raw.map((v, idx) => ({
+        ...v,
+        id: idx + 1,
+        label: `${v.type === 'small' ? 'S' : 'L'}#${idx + 1}`
+      }));
+
+      loadLevelConfig({
+        id: 'custom',
+        name: isFifo ? 'CUSTOM (FIFO)' : 'CUSTOM (FREE)',
+        strictFifo: isFifo,
+        waitingLimit: isFifo ? 1 : Infinity,
+        vehicles
+      });
+    }
+
+    function replayCurrentLevel() {
+      if (state.currentLevelId === 'custom') {
+        startCustomLevel();
+      } else {
+        startLevel(state.currentLevelId);
+      }
+    }
+
+    function goToNextLevel() {
+      if (state.currentLevelId === 1) startLevel(2);
+      else if (state.currentLevelId === 2) startLevel(3);
+      else {
+        victoryModal.classList.remove('active');
+        homeModal.classList.add('active');
+      }
+    }
+
+    /* ==========================================================================
+       SELECTION & GATE CAPACITY VALIDATION
+       ========================================================================== */
+    function findVehicleById(id) {
+      return state.queue.find(v => v.id === id) || state.waitingArea.find(v => v.id === id);
+    }
+
+    function isVehicleEligibleInFifo(vehicle, source) {
+      if (!state.strictFifo) return true;
+      // Vehicles already in the Waiting Area can always be selected for their 2nd pass
+      if (source === 'waiting') return true;
+
+      // In main queue: index 0 is always eligible
+      const idx = state.queue.findIndex(v => v.id === vehicle.id);
+      if (idx === 0) return true;
+
+      // Index 1 is eligible ONLY if index 0 and index 1 are both Small cars
+      if (idx === 1 && state.queue[0].type === 'small' && vehicle.type === 'small') {
+        return true;
+      }
+      return false;
+    }
+
+    function toggleVehicleSelection(id, source) {
+      if (state.isAnimating) return;
+
+      const vehicle = findVehicleById(id);
+      if (!vehicle) return;
+
+      // Deselect if already selected
+      if (state.selectedIds.includes(id)) {
+        state.selectedIds = state.selectedIds.filter(item => item !== id);
+        sfx.select(false);
+        renderAll();
+        return;
+      }
+
+      // Check Strict FIFO rule
+      if (!isVehicleEligibleInFifo(vehicle, source)) {
+        showToast('Strict FIFO: Only front vehicle(s) or Waiting Area buses can pass!', true);
+        return;
+      }
+
+      // Check Waiting Area capacity limit if selecting a 1st-pass long bus
+      if (vehicle.type === 'long' && source === 'queue' && state.waitingArea.length >= state.waitingLimit) {
+        showToast(`Waiting Area Full (Max ${state.waitingLimit})! Clear waiting bus first.`, true);
+        return;
+      }
+
+      // Check Gate 2-unit capacity rules
+      const currentSelected = state.selectedIds.map(findVehicleById);
+      const currentUnits = currentSelected.reduce((sum, v) => sum + v.units, 0);
+
+      if (currentUnits + vehicle.units > 2) {
+        // Smart UX: if 1 long bus is selected or 2 small cars are selected, give helpful message
+        if (vehicle.type === 'long' && currentSelected.length === 0) {
+          // fits!
+        } else {
+          showToast('Gate capacity is 2 units! (Max 2 Small OR 1 Long)', true);
+          return;
+        }
+      }
+
+      // In Strict FIFO mode, if selecting index 1 small car, automatically include index 0 small car
+      if (state.strictFifo && source === 'queue') {
+        const idx = state.queue.findIndex(v => v.id === id);
+        if (idx === 1 && !state.selectedIds.includes(state.queue[0].id)) {
+          state.selectedIds.push(state.queue[0].id);
+        }
+      }
+
+      state.selectedIds.push(id);
+      sfx.select(true);
+      renderAll();
+    }
+
+    /* ==========================================================================
+       PROCESS ROUND ("GO!") & ANIMATIONS
+       ========================================================================== */
+    function processGoRound() {
+      if (state.isAnimating || state.selectedIds.length === 0) return;
+
+      const selectedVehicles = state.selectedIds.map(findVehicleById).filter(Boolean);
+      const totalUnits = selectedVehicles.reduce((s, v) => s + v.units, 0);
+
+      if (totalUnits < 1 || totalUnits > 2) {
+        showToast('Invalid gate combination!', true);
+        return;
+      }
+
+      // 1. Push current state onto UNDO STACK (LIFO) before mutating
+      state.undoStack.push({
+        label: `R${state.round}`,
+        round: state.round,
+        queue: JSON.parse(JSON.stringify(state.queue)),
+        waitingArea: JSON.parse(JSON.stringify(state.waitingArea))
+      });
+
+      state.isAnimating = true;
+      goBtn.disabled = true;
+      undoBtn.disabled = true;
+
+      // 2. Open Toll Gate Barrier & Trigger Driving Animations
+      boomBarrier.classList.add('open');
+
+      let goesToWaiting = false;
+      selectedVehicles.forEach(v => {
+        const el = document.querySelector(`[data-vid="${v.id}"]`);
+        const isFirstPassLong = (v.type === 'long' && v.passesLeft === 2);
+        if (isFirstPassLong) goesToWaiting = true;
+        if (el) {
+          el.classList.remove('selected');
+          el.classList.add(isFirstPassLong ? 'anim-waiting' : 'anim-exit');
+        }
+      });
+
+      sfx.gatePass(!goesToWaiting);
+
+      // 3. After animation completes, commit Queue & Waiting Area updates
+      setTimeout(() => {
+        selectedVehicles.forEach(v => {
+          const inQueueIdx = state.queue.findIndex(item => item.id === v.id);
+          const inWaitIdx = state.waitingArea.findIndex(item => item.id === v.id);
+
+          if (inQueueIdx !== -1) {
+            const [moved] = state.queue.splice(inQueueIdx, 1);
+            moved.passesLeft -= 1;
+            if (moved.passesLeft > 0) {
+              // Long vehicle after Pass 1 parks in Waiting Area
+              state.waitingArea.push(moved);
+            }
+            // Otherwise (passesLeft === 0), vehicle exits the plaza!
+          } else if (inWaitIdx !== -1) {
+            // Long vehicle in Waiting Area completes Pass 2 and exits!
+            state.waitingArea.splice(inWaitIdx, 1);
+          }
+        });
+
+        state.selectedIds = [];
+        state.round += 1;
+        state.isAnimating = false;
+        boomBarrier.classList.remove('open');
+
+        renderAll();
+        checkVictoryCondition();
+      }, 860);
+    }
+
+    /* ==========================================================================
+       UNDO STACK OPERATION (LIFO POP)
+       ========================================================================== */
+    function handleUndo() {
+      if (state.isAnimating || state.undoStack.length === 0) return;
+
+      const snapshot = state.undoStack.pop();
+      state.round = snapshot.round;
+      state.queue = snapshot.queue;
+      state.waitingArea = snapshot.waitingArea;
+      state.selectedIds = [];
+
+      sfx.undo();
+      showToast(`Undid ${snapshot.label} (Popped from Stack)`);
+      renderAll();
+    }
+
+    /* ==========================================================================
+       VICTORY CHECK & SUMMARY
+       ========================================================================== */
+    function checkVictoryCondition() {
+      if (state.queue.length === 0 && state.waitingArea.length === 0) {
+        const roundsUsed = state.round - 1;
+        const best = state.bestRounds;
+        const diff = roundsUsed - best;
+
+        let stars = '⭐⭐⭐';
+        let subtitle = 'Perfect! Optimal Greedy Strategy Achieved!';
+        if (diff === 1) {
+          stars = '⭐⭐☆';
+          subtitle = 'Great job! Just 1 round above optimal.';
+        } else if (diff >= 2) {
+          stars = '⭐☆☆';
+          subtitle = 'Cleared! Try pairing small cars to reduce rounds.';
+        }
+
+        document.getElementById('victoryStars').textContent = stars;
+        document.getElementById('victorySubtitle').textContent = subtitle;
+        document.getElementById('statRoundsUsed').textContent = roundsUsed;
+        document.getElementById('statBestRounds').textContent = best;
+
+        const modeExplanation = state.strictFifo
+          ? `<strong>Strict FIFO Mode:</strong> Vehicles enter in strict queue order, and small cars can only share the 2-unit gate if they are adjacent at the front.`
+          : `<strong>Free Selection Formula:</strong> Optimal rounds = <code>ceil(S / 2) + 2L = ${best}</code>. Pairing two 1-unit small cars saves 1 full round per pair!`;
+        document.getElementById('dsaSummaryText').innerHTML = modeExplanation;
+
+        const nextBtn = document.getElementById('nextLevelBtn');
+        nextBtn.textContent = (state.currentLevelId === 1 || state.currentLevelId === 2)
+          ? 'Next Level ➔'
+          : 'All Levels 🏠';
+
+        sfx.win();
+        setTimeout(() => {
+          victoryModal.classList.add('active');
+        }, 250);
+      }
+    }
+
+    /* ==========================================================================
+       UI RENDERING
+       ========================================================================== */
+    function renderAll() {
+      // Header & Round Info
+      headerLevelTag.textContent = state.levelTitle;
+      roundBadge.textContent = `ROUND ${state.round}`;
+      bestRoundsText.textContent = `Best: ${state.bestRounds} rounds`;
+
+      // Mode Rules & Waiting Area Capacity Badge
+      if (state.strictFifo) {
+        modeRuleHint.textContent = 'Strict FIFO: Front vehicle(s) or Waiting Area only';
+        waitingCapBadge.textContent = `Max ${state.waitingLimit} bus (${state.waitingArea.length}/${state.waitingLimit})`;
+      } else {
+        modeRuleHint.textContent = 'Free Selection: Click any vehicle(s)';
+        waitingCapBadge.textContent = `${state.waitingArea.length} parked`;
+      }
+      waitingAreaBox.classList.toggle(
+        'full-warning',
+        state.waitingLimit !== Infinity && state.waitingArea.length >= state.waitingLimit
+      );
+
+      // Render Waiting Area
+      waitingAreaBox.innerHTML = '';
+      if (state.waitingArea.length === 0) {
+        waitingAreaBox.innerHTML = `<span class="waiting-placeholder">Long buses park here after Pass 1</span>`;
+      } else {
+        state.waitingArea.forEach(bus => {
+          const isSelected = state.selectedIds.includes(bus.id);
+          const div = document.createElement('div');
+          div.className = `vehicle-unit ${isSelected ? 'selected' : ''}`;
+          div.dataset.vid = bus.id;
+          div.innerHTML = `
+            <div class="vehicle-badge">
+              <span>${bus.label}</span>
+              <span class="pass-dots">
+                <span class="pass-dot used"></span>
+                <span class="pass-dot"></span>
+              </span>
+            </div>
+            ${getLongBusSVG(0.92)}
+          `;
+          div.addEventListener('click', () => toggleVehicleSelection(bus.id, 'waiting'));
+          waitingAreaBox.appendChild(div);
+        });
+      }
+
+      // Render Main Queue (index 0 is nearest to the Toll Booth on the right)
+      queueContainer.innerHTML = '';
+      state.queue.forEach((v, idx) => {
+        const isSelected = state.selectedIds.includes(v.id);
+        const eligible = isVehicleEligibleInFifo(v, 'queue');
+        const isFront = (idx === 0);
+
+        const div = document.createElement('div');
+        div.className = `vehicle-unit ${isSelected ? 'selected' : ''} ${!eligible ? 'locked' : ''} ${isFront ? 'front-eligible' : ''}`;
+        div.dataset.vid = v.id;
+
+        const dotsHTML = v.type === 'long'
+          ? `<span class="pass-dots"><span class="pass-dot"></span><span class="pass-dot"></span></span>`
+          : `<span class="pass-dots"><span class="pass-dot"></span></span>`;
+
+        div.innerHTML = `
+          <div class="vehicle-badge">
+            <span>${v.label}</span>
+            ${dotsHTML}
+          </div>
+          ${v.type === 'small' ? getSmallCarSVG(v.color, 1) : getLongBusSVG(1)}
+        `;
+        div.addEventListener('click', () => toggleVehicleSelection(v.id, 'queue'));
+        queueContainer.appendChild(div);
+      });
+
+      // Render Gate = 2 Units Visualizer
+      const selectedVehicles = state.selectedIds.map(findVehicleById).filter(Boolean);
+      gateSlotsRow.innerHTML = '';
+
+      if (selectedVehicles.length === 0) {
+        gateSlotsRow.innerHTML = `
+          <div class="gate-slot empty"><span style="color:#94a3b8; font-size:13px; font-weight:700;">1 Unit</span></div>
+          <div class="gate-slot empty"><span style="color:#94a3b8; font-size:13px; font-weight:700;">1 Unit</span></div>
+        `;
+        gateHelperText.textContent = 'Select vehicle(s) to pass';
+        goBtn.disabled = true;
+      } else if (selectedVehicles.length === 1 && selectedVehicles[0].type === 'long') {
+        const bus = selectedVehicles[0];
+        gateSlotsRow.innerHTML = `
+          <div class="gate-slot full-bus">
+            ${getLongBusSVG(0.75)}
+            <span class="gate-slot-tag">${bus.label} (2 Units)</span>
+          </div>
+        `;
+        gateHelperText.textContent = bus.passesLeft === 2
+          ? `Pass 1: ${bus.label} → Waiting Area`
+          : `Pass 2: ${bus.label} → Exit!`;
+        goBtn.disabled = false;
+      } else {
+        // 1 or 2 Small Cars
+        selectedVehicles.forEach(car => {
+          const slot = document.createElement('div');
+          slot.className = 'gate-slot';
+          slot.innerHTML = `
+            ${getSmallCarSVG(car.color, 0.72)}
+            <span class="gate-slot-tag">${car.label}</span>
+          `;
+          gateSlotsRow.appendChild(slot);
+        });
+        if (selectedVehicles.length === 1) {
+          const emptySlot = document.createElement('div');
+          emptySlot.className = 'gate-slot empty';
+          emptySlot.innerHTML = `<span style="color:#94a3b8; font-size:12px; font-weight:700;">+1 Unit Free</span>`;
+          gateSlotsRow.appendChild(emptySlot);
+          gateHelperText.textContent = `Pass 1 small car (${selectedVehicles[0].label})`;
+        } else {
+          gateHelperText.textContent = `Pass 2 small cars (${selectedVehicles[0].label} + ${selectedVehicles[1].label})`;
+        }
+        goBtn.disabled = false;
+      }
+
+      // Render Undo Stack
+      undoStackTray.innerHTML = '';
+      if (state.undoStack.length === 0) {
+        undoStackTray.innerHTML = `<span class="stack-empty-msg">Empty Stack (No moves yet)</span>`;
+        undoBtn.disabled = true;
+      } else {
+        undoBtn.disabled = state.isAnimating;
+        state.undoStack.forEach((snap, idx) => {
+          const chip = document.createElement('div');
+          chip.className = `stack-chip ${idx === state.undoStack.length - 1 ? 'top-item' : ''}`;
+          chip.textContent = snap.label;
+          chip.title = idx === state.undoStack.length - 1 ? 'Top of Stack (Click UNDO to pop)' : `Move ${snap.label}`;
+          undoStackTray.appendChild(chip);
+        });
+      }
+    }
+
+    /* ==========================================================================
+       EVENT LISTENERS
+       ========================================================================== */
+    goBtn.addEventListener('click', processGoRound);
+    undoBtn.addEventListener('click', handleUndo);
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      if (state.isAnimating) return;
+      sfx.select(true);
+      victoryModal.classList.remove('active');
+      homeModal.classList.add('active');
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('soundIcon').textContent = sfx.enabled ? '🔊' : '🔇';
+      if (sfx.enabled) sfx.select(true);
+    });
+
+    // Keyboard shortcuts: Enter/Space to trigger GO!, Ctrl+Z / Backspace to UNDO
+    window.addEventListener('keydown', (e) => {
+      if (homeModal.classList.contains('active') || victoryModal.classList.contains('active')) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!goBtn.disabled) processGoRound();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (!undoBtn.disabled) handleUndo();
+      }
+    });
+
+    // Boot initial background preview on Level 2
+    loadLevelConfig(LEVELS[2]);
+    homeModal.classList.add('active');
+  </script>
+</body>
+</html>
